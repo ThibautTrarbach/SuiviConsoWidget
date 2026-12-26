@@ -176,8 +176,62 @@ class consoWidget extends eqLogic {
 		return $this->postToHtml($_version, template_replace($replace, $templ));
 	}
 
+	/* Graphique natif : uniquement sur dashboard, pour "7 derniers jours" et un équipement électrique */
+	public function isGraphNatif($_version = 'dashboard') {
+		if (config::byKey('graphNatif', 'consoWidget') != 1 || jeedom::versionAlias($_version) != 'dashboard' || $this->getConfiguration('type_consoWidget') != 7) {
+			return false;
+		}
+		$conso = eqLogic::byId($this->getConfiguration('idequip'));
+		if (!is_object($conso) || $conso->getEqType_name() != 'conso' || !is_callable(array('conso', 'getType'))) {
+			return false;
+		}
+		return conso::getType($conso->getId()) == 'electricity';
+	}
+
+	/* getResource.php, comme include_file : l'accès direct aux fichiers peut être refusé par le serveur web */
+	private function urlGraphNatif($_type) {
+		$file = 'desktop/'.$_type.'/graphNatif.'.$_type;
+		return 'core/php/getResource.php?file=plugins/consoWidget/'.$file.'&md5='.md5_file(dirname(__FILE__).'/../../'.$file).'&lang='.translate::getLanguage();
+	}
+
+	/* Le cadre est émis sans src pour ne rien charger. S'il faut y revenir, son adresse est dans data-src.
+	   Pas d'include_file pour le script : sans onerror, un échec bloquerait les scripts des tuiles suivantes */
+	private function toHtmlNatif($_top) {
+		return ' <div class="conso-natif" data-id="'.$this->getConfiguration('idequip').'">
+			<div class="code" style="position:absolute; top:'.$_top.'px;left:0px;right:0px;bottom:0px; width:100%; height:100%; background-color: white; color: black;">
+			'.str_replace(' src="', ' data-src="', $this->getCode()).'
+			</div>
+			<script>
+			(function() {
+				if (window.consoGraphNatif) { window.consoGraphNatif.monter(); return; }
+				if (document.getElementById("consoGraphNatif_js")) return;
+				var css = document.createElement("link"), js = document.createElement("script");
+				css.rel = "stylesheet";
+				css.href = "'.$this->urlGraphNatif('css').'";
+				js.id = "consoGraphNatif_js";
+				js.src = "'.$this->urlGraphNatif('js').'";
+				js.onload = js.onerror = function() {
+					if (window.consoGraphNatif) return;
+					js.remove();
+					css.remove();
+					document.querySelectorAll(".conso-natif [data-src]").forEach(function(cadre) {
+						var tuile = cadre.closest(".eqLogic-widget");
+						if (tuile) tuile.dataset.conso = "1";
+						cadre.setAttribute("src", cadre.getAttribute("data-src"));
+						cadre.removeAttribute("data-src");
+					});
+				};
+				document.head.append(css, js);
+			})();
+			</script>
+			</div> ';
+	}
+
 	public function toHtmlCmd($_version = 'dashboard', $transparent = false) {
 		$top = $transparent ? 0 : 30;
+		if ($this->isGraphNatif($_version)) {
+			return $this->toHtmlNatif($top);
+		}
 		return ' <div class="code" style="position:absolute; top:'.$top.'px;left:0px;right:0px;bottom:0px; width:100%; height:100%; background-color: white; color: black;">
 			'.$this->getCode().'
 			</div> ';

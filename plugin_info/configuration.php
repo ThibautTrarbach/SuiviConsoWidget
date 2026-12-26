@@ -48,3 +48,11 @@
         <input type="checkbox" class="configKey" data-l1key="UseIframe">
     </div>
 </div>
+</br>
+</br>
+<div class="form-group">
+    <label class="col-lg-4 control-label" >{{Graphique natif (7 derniers jours) : }}</label>
+    <div class="col-lg-3">
+        <input type="checkbox" class="configKey" data-l1key="graphNatif">
+    </div>
+</div>
