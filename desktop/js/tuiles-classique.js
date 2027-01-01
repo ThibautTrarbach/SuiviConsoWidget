@@ -4,7 +4,7 @@
   'use strict'
   var T = window.consoTuiles, C = T.classique
   var IMG = 'plugins/conso/desktop/css/theme/img/'
-  var LIGNES = [['day', 'Jour'], ['yesterday', 'Hier'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']]
+  var LIGNES = [['day', '{{Jour}}'], ['yesterday', '{{Hier}}'], ['week', '{{Semaine}}'], ['month', '{{Mois}}'], ['year', '{{Année}}']]
 
   function cadre(titre, info, contenu, classe) {
     return '<div class="ct-widget ' + (classe || '') + '"><div class="ct-entete"><i class="fas fa-chart-bar"></i><h3>' + titre +
@@ -12,8 +12,8 @@
   }
   // Deux faces avec la pastille de bascule ; la face arrière n'est dessinée qu'à la première ouverture
   function faces(i, avant, arriere, iconeAvant, iconeArriere, ouvrirArriere) {
-    T.html(i.racine, '<div class="ct-face">' + avant + '<img class="ct-bascule" src="' + IMG + iconeAvant + '" alt="Voir l’autre face"></div>' +
-      '<div class="ct-face" hidden>' + arriere + '<img class="ct-bascule" src="' + IMG + iconeArriere + '" alt="Revenir"></div>')
+    T.html(i.racine, '<div class="ct-face">' + avant + '<img class="ct-bascule" src="' + IMG + iconeAvant + '" alt="{{Voir l’autre face}}"></div>' +
+      '<div class="ct-face" hidden>' + arriere + '<img class="ct-bascule" src="' + IMG + iconeArriere + '" alt="{{Revenir}}"></div>')
     var f = i.racine.querySelectorAll('.ct-face'), dessinee = false
     i.racine.querySelectorAll('.ct-bascule').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -41,11 +41,11 @@
   C.volumes = volumes
   function tableau(d, conf, euros) {
     var hc = d.display ? '' : ' class="ct-masque"'
-    var h = '<table class="table table-striped table-bordered ct-table"><thead><tr><th>Périodes</th><th>' + T.echappe(d.titletype) + (euros ? ' TTC' : '') +
-      '</th><th' + hc + '>HC' + (euros ? ' TTC' : '') + '</th>' + (euros ? '<th>Total TTC</th>' : '<th' + hc + '>Total</th>') + '</tr></thead><tbody>'
+    var h = '<table class="table table-striped table-bordered ct-table"><thead><tr><th>{{Périodes}}</th><th>' + T.echappe(d.titletype) + (euros ? ' TTC' : '') +
+      '</th><th' + hc + '>HC' + (euros ? ' TTC' : '') + '</th>' + (euros ? '<th>{{Total TTC}}</th>' : '<th' + hc + '>{{Total}}</th>') + '</tr></thead><tbody>'
     LIGNES.forEach(function (l) {
       var c = d[l[0] + '_conso'], v
-      if (c === false || !c) v = ['Indispo.', 'Indispo.', 'Indispo.']
+      if (c === false || !c) v = ['{{Indispo.}}', '{{Indispo.}}', '{{Indispo.}}']
       else if (euros) v = [c.total_hp_ttc + conf.devise, c.total_hc_ttc + conf.devise, Number(c.total_ttc).toFixed(2) + conf.devise]
       else v = volumes(c, conf.kind, l[0])
       var aide = l[0] === 'year' && d.title ? ' <i class="fas fa-info-circle" title="' + T.echappe(String(d.title).replace(/<[^>]*>/g, ' ')) + '"></i>' : ''
@@ -55,7 +55,7 @@
   }
   C.tableau = function (i) {
     return T.conso('TabConso', { id_ecq: i.id }).then(function (d) {
-      faces(i, cadre('Prix', i.conf.synchro, tableau(d, i.conf, true)), cadre('Consommation', i.conf.synchro, tableau(d, i.conf, false)), 'elec.png', 'euro.png')
+      faces(i, cadre('{{Prix}}', i.conf.synchro, tableau(d, i.conf, true)), cadre('{{Consommation}}', i.conf.synchro, tableau(d, i.conf, false)), 'elec.png', 'euro.png')
     })
   }
 
@@ -136,31 +136,31 @@
   }
   C.previsions = function (i) {
     return C.calculPrevisions(i).then(function (p) {
-      if (!p.mois) { T.html(i.racine, cadre('Consommation', i.conf.synchro, tableau(p.tab, i.conf, false))); return }
+      if (!p.mois) { T.html(i.racine, cadre('{{Consommation}}', i.conf.synchro, tableau(p.tab, i.conf, false))); return }
       var e = i.conf.devise
       var bloc = function (v, titres, ht) {
         return '<div class="ct-prevision"><img class="ct-pile" src="' + pile(parseInt(v.pctConso, 10), i.conf.kind) + '" title="' + v.pctConso.toFixed(2) + '%" alt="">' +
-          '<div>Consommé : ' + T.echappe(v.consomme) + '<br>Budget : ' + T.echappe(v.budget) + '<br>Reste : ' + T.echappe(v.reste) + '</div>' +
+          '<div>{{Consommé}} : ' + T.echappe(v.consomme) + '<br>{{Budget}} : ' + T.echappe(v.budget) + '<br>{{Reste}} : ' + T.echappe(v.reste) + '</div>' +
           '<div>' + titres[0] + ' : ' + v.prevu.toFixed(2) + e + ht + '<br>' + titres[1] + ' : ' + v.cout.toFixed(2) + e + ' HT (' + parseInt(v.pctCout, 10) + '%)<br>' +
           titres[2] + ' : ' + v.economie.toFixed(2) + e + '</div></div>'
       }
       var releve = function (lignes) {
-        return '<table class="table table-striped table-bordered ct-releve"><thead><tr><th>Mois</th><th>Relevé' + (p.tab.display ? ' (HP/HC)' : '') + '</th></tr></thead><tbody>' +
+        return '<table class="table table-striped table-bordered ct-releve"><thead><tr><th>{{Mois}}</th><th>{{Relevé}}' + (p.tab.display ? ' (HP/HC)' : '') + '</th></tr></thead><tbody>' +
           lignes.map(function (l) {
             return '<tr><th>' + T.echappe(l.mois) + '</th><td>' + parseInt(l.total, 10) + (p.tab.display ? ' ( ' + parseInt(l.hp, 10) + ' / ' + parseInt(l.hc, 10) + ' )' : '') + '</td></tr>'
           }).join('') + '</tbody></table>'
       }
       T.html(i.racine,
-        '<div class="ct-face">' + cadre('Prévisions', '', bloc(p.mois, ['Prévision du mois en cours', 'Coût du mois en cours', 'Économies réalisées'], '') +
-          bloc(p.an, ['Prévision sur 1 an', 'Coût sur 1 an', 'Économies réalisées sur 1 an'], ' HT')) + '</div>' +
-        '<div class="ct-face" hidden>' + cadre('Année-1 (' + p.unite + ')', '', '<div class="ct-colonnes">' + releve(p.lignes.slice(0, 6)) + releve(p.lignes.slice(6, 12)) + '</div>') + '</div>')
+        '<div class="ct-face">' + cadre('{{Prévisions}}', '', bloc(p.mois, ['{{Prévision du mois en cours}}', '{{Coût du mois en cours}}', '{{Économies réalisées}}'], '') +
+          bloc(p.an, ['{{Prévision sur 1 an}}', '{{Coût sur 1 an}}', '{{Économies réalisées sur 1 an}}'], ' HT')) + '</div>' +
+        '<div class="ct-face" hidden>' + cadre('{{Année-1}} (' + p.unite + ')', '', '<div class="ct-colonnes">' + releve(p.lignes.slice(0, 6)) + releve(p.lignes.slice(6, 12)) + '</div>') + '</div>')
       var f = i.racine.querySelectorAll('.ct-face')
       var lien = function (face, texte) {
         var a = T.el('a', 'ct-retour cursor', texte)
         a.addEventListener('click', function () { f[0].hidden = !f[0].hidden; f[1].hidden = !f[1].hidden })
         face.querySelector('.ct-entete').append(a)
       }
-      lien(f[0], 'Voir les relevés'); lien(f[1], 'Retour')
+      lien(f[0], '{{Voir les relevés}}'); lien(f[1], '{{Retour}}')
     })
   }
 
@@ -184,13 +184,13 @@
     var max = Math.ceil(((d.max_current_trame || {}).papp || 0) / 1000) || 1
     return ((parseInt(!perso ? d.abo_power : d.abo_power_perso === '' ? max : d.abo_power_perso, 10) || 6) + 2) * 1000
   }
-  function vide(i, titre) { T.html(i.racine, cadre(titre, '', '<p class="ct-message">Aucune valeur du jour trouvée. Vérifiez la configuration de l’équipement.</p>')) }
+  function vide(i, titre) { T.html(i.racine, cadre(titre, '', '<p class="ct-message">{{Aucune valeur du jour trouvée. Vérifiez la configuration de l’équipement.}}</p>')) }
 
   /* ---------- Jauge ---------- */
   C.gauge = function (i) {
     return C.jourDonnees(i).then(function (d) {
-      if (!(d.nb_trame > 0)) return vide(i, 'Puissance')
-      T.html(i.racine, cadre('Puissance', d.current_trame[0].rec_time || '', graphe))
+      if (!(d.nb_trame > 0)) return vide(i, '{{Puissance}}')
+      T.html(i.racine, cadre('{{Puissance}}', d.current_trame[0].rec_time || '', graphe))
       var max = C.puissanceMax(d), seuil = max - 2000
       var fond = function (a, b, r) { return { backgroundColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, a], [1, b]] }, borderWidth: 0, outerRadius: r } }
       var g = i.graphique(i.racine.querySelector('.ct-graphe'), {
@@ -204,7 +204,7 @@
           title: { text: 'Watt', y: 90 },
           plotBands: [{ from: 0, to: seuil / 3, color: '#55BF3B' }, { from: seuil / 3, to: seuil * 2 / 3, color: '#DDDF0D' }, { from: seuil * 2 / 3, to: seuil, color: '#FF7F00' }, { from: seuil, to: max, color: '#FF0000' }]
         },
-        series: [{ name: 'Consommation', data: [parseInt(d.current_trame[0].papp, 10)], tooltip: { valueSuffix: ' Watt' }, dataLabels: { style: { textOutline: 'none' } } }]
+        series: [{ name: '{{Consommation}}', data: [parseInt(d.current_trame[0].papp, 10)], tooltip: { valueSuffix: ' Watt' }, dataLabels: { style: { textOutline: 'none' } } }]
       })
       C.enDirect(i, function (t) {
         g.series[0].points[0].update(parseInt(t.papp, 10))
@@ -230,9 +230,9 @@
   }
   C.variation = function (i) {
     return C.jourDonnees(i).then(function (d) {
-      if (!(d.nb_trame > 0)) return vide(i, 'Variation')
+      if (!(d.nb_trame > 0)) return vide(i, '{{Variation}}')
       var trames = d.current_trame.slice(0, 60)
-      T.html(i.racine, cadre('Variation', trames[0].rec_time || '', '<table class="table table-striped ct-variation"><tbody></tbody></table>'))
+      T.html(i.racine, cadre('{{Variation}}', trames[0].rec_time || '', '<table class="table table-striped ct-variation"><tbody></tbody></table>'))
       var peindre = function () {
         T.html(i.racine.querySelector('tbody'), C.variations(trames, i.conf.kind).map(function (l) {
           return '<tr class="' + C.classePtec(l.ptec, i.conf.kind) + '"><td>' + T.echappe(l.heure) + '</td><td>' + T.echappe(l.valeur) + '</td><td><i class="fas fa-hand-point-' +
@@ -252,7 +252,7 @@
   /* ---------- Consommation du jour (repris de showCurrentTrame) ---------- */
   var COULEURS = { HP: '#AA4643', HC: '#4572A7', HPJB: '#004eff', HPJW: '#dedede', HPJR: '#d60b0b', HCJB: '#4572A7', HCJW: '#c2c2c2', HCJR: '#AA4643' }
   C.COULEURS = COULEURS
-  C.NOMS = { HP: 'Heures pleines', HC: 'Heures creuses', HPJB: 'HP bleu', HCJB: 'HC bleu', HPJW: 'HP blanc', HCJW: 'HC blanc', HPJR: 'HP rouge', HCJR: 'HC rouge' }
+  C.NOMS = { HP: '{{Heures pleines}}', HC: '{{Heures creuses}}', HPJB: '{{HP bleu}}', HCJB: '{{HC bleu}}', HPJW: '{{HP blanc}}', HCJW: '{{HC blanc}}', HPJR: '{{HP rouge}}', HCJR: '{{HC rouge}}' }
   function optionsJour(d, conf, palette) {
     palette = palette || COULEURS
     var elec = d.type === 'electricity' || d.type === 'electprod', u = elec ? ' W' : d.type === 'gaz' ? ' dm3' : ' L'
@@ -283,12 +283,12 @@
       xAxis: { type: 'datetime' },
       yAxis: [
         { max: maxTemp || null, opposite: true, labels: { align: 'left', format: '{value} °C', style: axe('#006635') } },
-        { title: { text: elec ? 'Puissance (Watt)' : d.type === 'gaz' ? 'Conso. (dm3)' : 'Conso. (Litres)', style: axe('#808080') }, labels: { align: 'left', style: axe('#808080') } }
+        { title: { text: elec ? '{{Puissance (Watt)}}' : d.type === 'gaz' ? '{{Conso. (dm3)}}' : '{{Conso. (Litres)}}', style: axe('#808080') }, labels: { align: 'left', style: axe('#808080') } }
       ],
       series: [
-        { id: 'courbe', type: elec ? 'areaspline' : 'column', name: elec ? 'Puissance' : 'Consommation', data: courbe, color: '#4572A7', zoneAxis: 'x', zones: zones, yAxis: 1, tooltip: infobulle },
-        { id: 'hier', type: 'spline', name: 'Hier', data: hier, color: '#f7a35c', visible: false, yAxis: 1, tooltip: infobulle },
-        { id: 'temp', type: 'spline', name: 'Température', data: temp, dashStyle: 'dash', color: '#04db28', yAxis: 0, visible: conf.dispTemp == 1, tooltip: { valueSuffix: ' °C', valueDecimals: 2 } },
+        { id: 'courbe', type: elec ? 'areaspline' : 'column', name: elec ? '{{Puissance}}' : '{{Consommation}}', data: courbe, color: '#4572A7', zoneAxis: 'x', zones: zones, yAxis: 1, tooltip: infobulle },
+        { id: 'hier', type: 'spline', name: '{{Hier}}', data: hier, color: '#f7a35c', visible: false, yAxis: 1, tooltip: infobulle },
+        { id: 'temp', type: 'spline', name: '{{Température}}', data: temp, dashStyle: 'dash', color: '#04db28', yAxis: 0, visible: conf.dispTemp == 1, tooltip: { valueSuffix: ' °C', valueDecimals: 2 } },
         drapeau('Min', min, '#7CBA0B'), drapeau('Max', max, '#EEAD51')
       ]
     }
@@ -305,19 +305,19 @@
     var aujourdhui = new Date().toLocaleDateString('sv-SE')
     var f = T.el('span', 'ct-dates'), d1 = T.el('input'), d2 = T.el('input'), ok = T.el('button', 'btn btn-default btn-xs', 'OK')
     d1.type = d2.type = 'date'; d1.value = d2.value = aujourdhui; ok.type = 'button'
-    d1.setAttribute('aria-label', 'Du'); d2.setAttribute('aria-label', 'Au')
+    d1.setAttribute('aria-label', '{{Du}}'); d2.setAttribute('aria-label', '{{Au}}')
     ok.addEventListener('click', function () { if (d1.value && d2.value && d1.value <= d2.value) apres(d1.value, d2.value) })
-    f.append('Du ', d1, ' au ', d2, ok)
+    f.append('{{Du}} ', d1, ' {{au}} ', d2, ok)
     return f
   }
   C.optionsJour = optionsJour
   C.jour = function (i) {
     return C.jourDonnees(i).then(function (d) {
-      T.html(i.racine, cadre('Consommation du jour', '', graphe))
+      T.html(i.racine, cadre('{{Consommation du jour}}', '', graphe))
       var cible = i.racine.querySelector('.ct-graphe'), g = null, historique = false
       var dessiner = function (x) {
         if (x.nb_trame > 0) g = i.graphique(cible, optionsJour(x, i.conf), true)
-        else T.html(cible, '<p class="ct-message">Aucune valeur sur cette période.</p>')
+        else T.html(cible, '<p class="ct-message">{{Aucune valeur sur cette période.}}</p>')
       }
       i.racine.querySelector('.ct-entete').append(C.formulaireDates(function (a, b) {
         historique = true
@@ -329,7 +329,7 @@
   }
 
   /* ---------- Statistiques (camemberts, repris de pie.js) ---------- */
-  var VUES = [['jour', 'Aujourd’hui'], ['hier', 'Hier'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année'], ['anneeold', 'Année dernière']]
+  var VUES = [['jour', '{{Aujourd’hui}}'], ['hier', '{{Hier}}'], ['semaine', '{{Semaine}}'], ['mois', '{{Mois}}'], ['annee', '{{Année}}'], ['anneeold', '{{Année dernière}}']]
   C.VUES = VUES
   C.optionsCamembert = function (r, conf) {
     var cats = [], sous = []
@@ -354,23 +354,23 @@
           return h + '<br><b>' + (u === 'L' ? 'Conso' : 'HB') + ' : </b>' + c.prix_hp.toFixed(2) + e + ' | ' + c.conso_hp.toFixed(u === 'L' ? 0 : 2) + u
         }
       },
-      series: [{ name: 'Consommation', data: cats, size: '80%' },
-        { name: 'Détail', data: sous, enableMouseTracking: false, visible: hphc, size: '80%', innerSize: '60%', dataLabels: { enabled: false } }]
+      series: [{ name: '{{Consommation}}', data: cats, size: '80%' },
+        { name: '{{Détail}}', data: sous, enableMouseTracking: false, visible: hphc, size: '80%', innerSize: '60%', dataLabels: { enabled: false } }]
     }
   }
   C.statsDonnees = function (i) {
     return T.conso('pi', { id_ecq: i.id }).then(function (d) {
       var m = d.mois || {}
-      if (m.havetotal == 0 || m.retour === 'ko') throw new Error('il faut un équipement configuré comme Total (généralement la téléinformation)')
-      if (m.havetotal > 1) throw new Error('plusieurs équipements sont configurés comme Total')
+      if (m.havetotal == 0 || m.retour === 'ko') throw new Error('{{il faut un équipement configuré comme Total (généralement la téléinformation)}}')
+      if (m.havetotal > 1) throw new Error('{{plusieurs équipements sont configurés comme Total}}')
       return VUES.filter(function (v) { var r = d[v[0]]; return r && r.other !== 'no' && r.retour !== 'ko' && r.info && r.detail })
         .map(function (v) { return { cle: v[0], nom: v[1], r: d[v[0]] } })
     })
   }
   C.stats = function (i) {
     return C.statsDonnees(i).then(function (vues) {
-      T.html(i.racine, cadre('Statistique', i.conf.synchro, '<div class="ct-carrousel"><button type="button" aria-label="Précédent">‹</button><div class="ct-graphe"></div><button type="button" aria-label="Suivant">›</button></div><div class="ct-legende"></div>'))
-      if (!vues.length) { i.racine.querySelector('.ct-legende').textContent = 'Pas assez de données.'; return }
+      T.html(i.racine, cadre('{{Statistique}}', i.conf.synchro, '<div class="ct-carrousel"><button type="button" aria-label="{{Précédent}}">‹</button><div class="ct-graphe"></div><button type="button" aria-label="{{Suivant}}">›</button></div><div class="ct-legende"></div>'))
+      if (!vues.length) { i.racine.querySelector('.ct-legende').textContent = '{{Pas assez de données.}}'; return }
       var n = 0, b = i.racine.querySelectorAll('.ct-carrousel button')
       var voir = function (pas) {
         n = (n + pas + vues.length) % vues.length
@@ -430,20 +430,20 @@
   C.histogramme = function (i) {
     var e = i.conf.devise + ' (HT)'
     switch (i.type) {
-      case 7: return histo(i, 'jours', '7 derniers jours', 'Day', 'Température 7 derniers jours', 'temp', 'TempDay')
-      case 8: return histo(i, 'semaines', '4 dernières semaines', 'Month', 'Température 4 dernières semaines', 'temp', 'TempMonth')
-      case 9: return histo(i, 'mois', '12 derniers mois', 'Year', 'Température 12 derniers mois', 'temp', 'TempYear')
-      case 10: return histo(i, 'jours', '7 derniers jours en ' + e, 'DayEuro', 'DJU des 7 derniers jours', 'dju', 'DayDJU')
-      case 11: return histo(i, 'semaines', '4 dernières semaines en ' + e, 'MonthEuro', 'DJU des 4 dernières semaines', 'dju', 'MonthDJU')
-      case 12: return histo(i, 'mois', '12 derniers mois en ' + e, 'YearEuro', 'DJU des 12 derniers mois', 'dju', 'YearDJU')
-      case 13: return histo(i, 'mois', '12 derniers mois TTC', 'YearTaxe')
-      case 15: return histo(i, 'annees', 'Pluriannuel', 'pluri', 'Température pluriannuelles', 'temp', 'pluriTemp')
-      case 16: return histo(i, 'annees', 'Pluriannuel en ' + e, 'pluriEuro', 'DJU pluriannuels', 'dju', 'pluriDJU')
+      case 7: return histo(i, 'jours', '{{7 derniers jours}}', 'Day', '{{Température 7 derniers jours}}', 'temp', 'TempDay')
+      case 8: return histo(i, 'semaines', '{{4 dernières semaines}}', 'Month', '{{Température 4 dernières semaines}}', 'temp', 'TempMonth')
+      case 9: return histo(i, 'mois', '{{12 derniers mois}}', 'Year', '{{Température 12 derniers mois}}', 'temp', 'TempYear')
+      case 10: return histo(i, 'jours', '{{7 derniers jours en}} ' + e, 'DayEuro', '{{DJU des 7 derniers jours}}', 'dju', 'DayDJU')
+      case 11: return histo(i, 'semaines', '{{4 dernières semaines en}} ' + e, 'MonthEuro', '{{DJU des 4 dernières semaines}}', 'dju', 'MonthDJU')
+      case 12: return histo(i, 'mois', '{{12 derniers mois en}} ' + e, 'YearEuro', '{{DJU des 12 derniers mois}}', 'dju', 'YearDJU')
+      case 13: return histo(i, 'mois', '{{12 derniers mois TTC}}', 'YearTaxe')
+      case 15: return histo(i, 'annees', '{{Pluriannuel}}', 'pluri', '{{Température pluriannuelles}}', 'temp', 'pluriTemp')
+      case 16: return histo(i, 'annees', '{{Pluriannuel en}} ' + e, 'pluriEuro', '{{DJU pluriannuels}}', 'dju', 'pluriDJU')
     }
   }
   C.dju = function (i) {
     return Promise.all([T.bibGraph(i.conf), T.conso('GetDJU', { id_ecq: i.id })]).then(function (l) {
-      T.html(i.racine, cadre('Degré jour unifié par an', i.conf.synchro, graphe))
+      T.html(i.racine, cadre('{{Degré jour unifié par an}}', i.conf.synchro, graphe))
       var o = l[0].dju(l[1], 'DJUYear', 'none', 'cssdefault')
       o.chart.backgroundColor = 'transparent'
       C.etiquettes(o)

@@ -15,10 +15,12 @@
     HCHP: [['HP_data', 'HP_data_prix_ttc', '', 'HP', 'rgb(0,98,170)'], ['HC_data', 'HC_data_prix_ttc', '', 'HC', 'rgb(90,170,240)']],
     BASE: [['HP_data', 'HP_data_prix_ttc', '', 'Base', 'rgb(0,98,170)']]
   }
-  var PERIODES = { jours: '7 jours', semaines: '4 semaines', mois: '12 mois', annees: 'Pluriannuel' }
+  var PERIODES = { jours: '{{7 jours}}', semaines: '{{4 semaines}}', mois: '{{12 mois}}', annees: '{{Pluriannuel}}' }
   // 'euro' désigne le TTC (nom conservé pour les choix déjà mémorisés)
-  var VUES = { kwh: 'kWh', ht: '€ HT', euro: '€ TTC', temp: '°C', dju: 'DJU' }
-  var JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
+  var VUES = { kwh: 'kWh', ht: '€ {{HT}}', euro: '€ {{TTC}}', temp: '°C', dju: 'DJU' }
+  var JOURS = ['{{dim.}}', '{{lun.}}', '{{mar.}}', '{{mer.}}', '{{jeu.}}', '{{ven.}}', '{{sam.}}']
+  // Les noms de SERIES servent aussi à la logique : ils sont traduits à l'affichage seulement
+  var NOMS = { 'HP bleu': '{{HP bleu}}', 'HC bleu': '{{HC bleu}}', 'HP blanc': '{{HP blanc}}', 'HC blanc': '{{HC blanc}}', 'HP rouge': '{{HP rouge}}', 'HC rouge': '{{HC rouge}}', HP: '{{HP}}', HC: '{{HC}}', Base: '{{Base}}' }
 
   function creer(tag, classe, texte) {
     var e = document.createElement(tag)
@@ -168,7 +170,7 @@
           const barres = (this.points || []).filter(function(p) { return p.series.type === 'column' })
           if (!o.totaux || !Array.isArray(lignes) || !barres.length) return lignes
           const somme = barres.reduce(function(s, p) { return s + p.y }, 0)
-          lignes.splice(1 + barres.length, 0, '<span style="font-weight:bold">Total: ' + Highcharts.numberFormat(somme, o.dec) + o.suffixe + '</span><br/>')
+          lignes.splice(1 + barres.length, 0, '<span style="font-weight:bold">{{Total}}: ' + Highcharts.numberFormat(somme, o.dec) + o.suffixe + '</span><br/>')
           return lignes
         }
       },
@@ -188,20 +190,20 @@
     var connus = function(t) { return t.filter(function(v) { return v !== null }) }
     var a = connus(min), b = connus(moy), c = connus(max), deg = function(v) { return nombre(v, 1) + ' °C' }
     tuile.querySelector('.conso-kpi').replaceChildren(
-      indicateur('fas fa-temperature-low', 'Minimum', a.length ? deg(Math.min.apply(null, a)) : '–'),
-      indicateur('fas fa-thermometer-half', 'Moyenne', b.length ? deg(total(b) / b.length) : '–', '', 'rgb(232,155,60)'),
-      indicateur('fas fa-temperature-high', 'Maximum', c.length ? deg(Math.max.apply(null, c)) : '–', '', 'rgb(220,80,70)'))
-    tracer(tuile, r, [courbe('Minimum', 'rgb(74,144,217)', min), courbe('Moyenne', 'rgb(232,155,60)', moy), courbe('Maximum', 'rgb(220,80,70)', max)], { suffixe: ' °C', dec: 1 })
+      indicateur('fas fa-temperature-low', '{{Minimum}}', a.length ? deg(Math.min.apply(null, a)) : '–'),
+      indicateur('fas fa-thermometer-half', '{{Moyenne}}', b.length ? deg(total(b) / b.length) : '–', '', 'rgb(232,155,60)'),
+      indicateur('fas fa-temperature-high', '{{Maximum}}', c.length ? deg(Math.max.apply(null, c)) : '–', '', 'rgb(220,80,70)'))
+    tracer(tuile, r, [courbe('{{Minimum}}', 'rgb(74,144,217)', min), courbe('{{Moyenne}}', 'rgb(232,155,60)', moy), courbe('{{Maximum}}', 'rgb(220,80,70)', max)], { suffixe: ' °C', dec: 1 })
   }
   function dessinerDju(tuile, r) {
     var chaud = colonne(r, 'DJU'), froid = colonne(r, 'DJU_clim')
     tuile.querySelector('.conso-kpi').replaceChildren(
-      indicateur('fas fa-fire', 'DJU chauffage', nombre(total(chaud), 0), '', 'rgb(232,155,60)'),
-      indicateur('fas fa-snowflake', 'DJU climatisation', nombre(total(froid), 0)))
+      indicateur('fas fa-fire', '{{DJU chauffage}}', nombre(total(chaud), 0), '', 'rgb(232,155,60)'),
+      indicateur('fas fa-snowflake', '{{DJU climatisation}}', nombre(total(froid), 0)))
     // Sans couleur imposée, Highcharts écrit en noir : on reprend la couleur de texte du thème
     var valeurs = { color: getComputedStyle(tuile).color }
-    tracer(tuile, r, [{ type: 'column', name: 'Chauffage', color: 'rgb(232,155,60)', data: chaud, dataLabels: valeurs },
-      { type: 'column', name: 'Climatisation', color: 'rgb(74,144,217)', data: froid, dataLabels: valeurs }],
+    tracer(tuile, r, [{ type: 'column', name: '{{Chauffage}}', color: 'rgb(232,155,60)', data: chaud, dataLabels: valeurs },
+      { type: 'column', name: '{{Climatisation}}', color: 'rgb(74,144,217)', data: froid, dataLabels: valeurs }],
       { suffixe: '', dec: 0, etiquettes: true })
   }
   function dessiner(tuile, r, etat) {
@@ -227,31 +229,31 @@
     // Coût N-1 TTC aux tarifs de l'époque : TVA et taxes variables de l'époque
     var oldTTC = r.tvaOld && taxesOld && oldHT.some(Boolean) ? oldHT.map(function(v, k) { return v * r.tvaOld + old[k] * taxesOld[k] }) : null
     var cout = mode === 'ht' ? ht : ttc, avantCout = mode === 'ht' ? (oldHT.some(Boolean) ? oldHT : null) : oldTTC
-    var unite = { jours: 'jour', semaines: 'semaine', mois: 'mois', annees: 'année' }[r.periode]
-    var libelle = mode === 'ht' ? 'Coût HT hors abo.' : !r.avecAbo ? 'Coût TTC' : complet ? 'Coût TTC avec abo.' : 'Coût TTC hors abo.'
+    var unite = { jours: '{{jour}}', semaines: '{{semaine}}', mois: '{{mois}}', annees: '{{année}}' }[r.periode]
+    var libelle = mode === 'ht' ? '{{Coût HT hors abo.}}' : !r.avecAbo ? '{{Coût TTC}}' : complet ? '{{Coût TTC avec abo.}}' : '{{Coût TTC hors abo.}}'
 
     var indicateurs = [
-      indicateur('fas fa-bolt', 'Consommation', nombre(total(kwh), 0) + ' kWh', 'Total de la période, ' + unite + ' en cours compris'),
-      indicateur('fas fa-euro-sign', libelle, nombre(total(cout), 2) + ' €', 'Tarifs du plugin conso'),
-      indicateur('fas fa-chart-bar', 'Moyenne / ' + unite, enc > 0 ? nombre(total(kwh, enc) / enc, annees ? 0 : 1) + ' kWh' : '–', unite.charAt(0).toUpperCase() + unite.slice(1) + ' en cours exclu')]
+      indicateur('fas fa-bolt', '{{Consommation}}', nombre(total(kwh), 0) + ' kWh', '{{Total de la période, en cours compris}} : ' + unite),
+      indicateur('fas fa-euro-sign', libelle, nombre(total(cout), 2) + ' €', '{{Tarifs du plugin conso}}'),
+      indicateur('fas fa-chart-bar', '{{Moyenne}} / ' + unite, enc > 0 ? nombre(total(kwh, enc) / enc, annees ? 0 : 1) + ' kWh' : '–', unite.charAt(0).toUpperCase() + unite.slice(1) + ' : {{en cours exclu}}')]
     if (!annees) {
       var enEuro = argent && !complet && !!avantCout
       var iciC = total(enEuro ? cout : kwh, enc), avantC = total(enEuro ? avantCout : old, enc), ecart = avantC > 0 ? Math.round((iciC - avantC) / avantC * 100) + 0 : null
-      indicateurs.push(indicateur(ecart !== null && ecart > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down', 'Par rapport à N-1', ecart === null ? '–' : (ecart > 0 ? '+' : '') + nombre(ecart === 0 ? 0 : ecart, 0) + ' %',
-        'Hors ' + unite + ' en cours : ' + nombre(iciC, enEuro ? 2 : 0) + (enEuro ? ' € contre ' : ' kWh contre ') + nombre(avantC, enEuro ? 2 : 0) + (enEuro ? ' €' : ' kWh'), ecart === null ? '' : ecart > 0 ? 'rgb(220,80,70)' : 'rgb(76,175,110)'))
+      indicateurs.push(indicateur(ecart !== null && ecart > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down', '{{Par rapport à N-1}}', ecart === null ? '–' : (ecart > 0 ? '+' : '') + nombre(ecart === 0 ? 0 : ecart, 0) + ' %',
+        '{{Hors période en cours}} : ' + nombre(iciC, enEuro ? 2 : 0) + (enEuro ? ' € {{contre}} ' : ' kWh {{contre}} ') + nombre(avantC, enEuro ? 2 : 0) + (enEuro ? ' €' : ' kWh'), ecart === null ? '' : ecart > 0 ? 'rgb(220,80,70)' : 'rgb(76,175,110)'))
     }
     tuile.querySelector('.conso-kpi').replaceChildren.apply(tuile.querySelector('.conso-kpi'), indicateurs)
 
     var series = [], affichees = TARIFS[tarif(r)], sombre = function(nom) { return /blanc|HC/.test(nom) ? 'rgb(40,40,40)' : 'rgb(255,255,255)' }
     // La première série de la liste est en haut de la pile
     var gris = { color: 'rgb(255,255,255)' }
-    if (fixe && total(fixe) > 0) series.push({ type: 'column', name: r.avecAbo ? 'Abonnement et taxes fixes' : 'Taxes fixes', color: 'rgb(127,127,127)', data: fixe.map(arrondi), dataLabels: gris, legendIndex: 9 })
-    if (mode === 'euro' && taxes && total(taxes) > 0) series.push({ type: 'column', name: 'Taxes variables', color: 'rgb(70,70,70)', data: taxes.map(arrondi), dataLabels: gris, legendIndex: 8 })
+    if (fixe && total(fixe) > 0) series.push({ type: 'column', name: r.avecAbo ? '{{Abonnement et taxes fixes}}' : '{{Taxes fixes}}', color: 'rgb(127,127,127)', data: fixe.map(arrondi), dataLabels: gris, legendIndex: 9 })
+    if (mode === 'euro' && taxes && total(taxes) > 0) series.push({ type: 'column', name: '{{Taxes variables}}', color: 'rgb(70,70,70)', data: taxes.map(arrondi), dataLabels: gris, legendIndex: 8 })
     affichees.slice().reverse().forEach(function(s) {
       var cle = mode === 'kwh' ? s[0] + s[2] : mode === 'ht' ? s[0] + '_prix' + s[2] : s[1] + s[2]
       var d = r[cle]
       if (!Array.isArray(d) || !d.some(function(v) { return v })) return
-      series.push({ type: 'column', name: s[3], color: s[4], borderWidth: s[3] === 'HP blanc' ? 1 : 0, borderColor: 'rgba(128,128,128,.6)',
+      series.push({ type: 'column', name: NOMS[s[3]] || s[3], color: s[4], borderWidth: s[3] === 'HP blanc' ? 1 : 0, borderColor: 'rgba(128,128,128,.6)',
         data: d.map(function(v, k) {
           if (v === null || v === '') return null
           var x = Number(v)
@@ -260,10 +262,10 @@
         dataLabels: { color: sombre(s[3]) }, legendIndex: affichees.indexOf(s) })
     })
     var ligne = annees || complet ? null : mode === 'kwh' ? old : avantCout
-    if (ligne && total(ligne) > 0) series.push(courbe('Total N-1', 'rgb(232,155,60)', ligne.map(arrondi), { dashStyle: 'ShortDash', legendIndex: 10 }))
+    if (ligne && total(ligne) > 0) series.push(courbe('{{Total N-1}}', 'rgb(232,155,60)', ligne.map(arrondi), { dashStyle: 'ShortDash', legendIndex: 10 }))
     var aTemp = Array.isArray(r.TEMP_moy) && r.TEMP_moy.some(function(t) { return t !== null && t !== '' })
     var courbeT = aTemp && etat.temperature === true, bornes = etat.bornes || {}, vert = 'rgb(76,175,110)'
-    if (courbeT) series.push(courbe('Température moyenne', vert, colonne(r, 'TEMP_moy'), { yAxis: 1, tooltip: { valueSuffix: ' °C', valueDecimals: 1 }, legendIndex: 11 }))
+    if (courbeT) series.push(courbe('{{Température moyenne}}', vert, colonne(r, 'TEMP_moy'), { yAxis: 1, tooltip: { valueSuffix: ' °C', valueDecimals: 1 }, legendIndex: 11 }))
     tracer(tuile, r, series, {
       suffixe: argent ? ' €' : ' kWh', dec: argent ? 2 : 1, empile: true, totaux: true, etiquettes: true,
       seuil: Math.max.apply(null, argent ? cout : kwh) * .1,
@@ -296,7 +298,7 @@
     var c = creer('div', 'conso'), barre = creer('div', 'conso-barre'), g1 = creer('div', 'conso-choix'), g2 = creer('div', 'conso-choix'), g3 = creer('div', 'conso-choix conso-temp')
     var donnees = null, tour = 0, bt = creer('a', 'conso-bouton cursor')
     bt.append(creer('i', 'fas fa-thermometer-half'))
-    bt.title = 'Superposer la température moyenne'
+    bt.title = '{{Superposer la température moyenne}}'
     bt.setAttribute('aria-label', bt.title)
     g3.append(bt)
     var marquer = function() {

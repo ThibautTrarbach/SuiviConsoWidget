@@ -26,7 +26,7 @@
       method: 'POST', credentials: 'same-origin', body: corps,
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }
     }).then(function (r) { return r.json() }).then(function (d) {
-      if (d.state !== 'ok') throw new Error(typeof d.result === 'string' ? d.result : 'Erreur du plugin conso')
+      if (d.state !== 'ok') throw new Error(typeof d.result === 'string' ? d.result : '{{Erreur du plugin conso}}')
       return d.result
     })
     cache[cle] = { t: Date.now(), p: p }
@@ -55,7 +55,7 @@
   // bib_graph.js du plugin conso, évalué dans sa propre portée : aucune variable globale ajoutée au dashboard
   T.bibGraph = function (conf) {
     if (!graphes) graphes = fetch(conf.bib, { credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw new Error('bib_graph.js introuvable')
+      if (!r.ok) throw new Error('{{bib_graph.js introuvable}}')
       return r.text()
     }).then(function (src) {
       var fabrique = new Function('Devise', 'txtcolor', 'important', 'timezonebis', 'changeColorTheme',
@@ -109,7 +109,7 @@
   }
   T.erreur = function (racine, e) {
     console.error('Suivi Conso Widget :', e)
-    racine.replaceChildren(T.el('div', 'ct-message', 'Impossible d’afficher la tuile : ' + (e && e.message || e) + '. Cliquez sur rafraîchir pour réessayer.'))
+    racine.replaceChildren(T.el('div', 'ct-message', '{{Impossible d’afficher la tuile}} : ' + (e && e.message || e) + '. {{Cliquez sur rafraîchir pour réessayer.}}'))
   }
 
   function monterUne(racine) {
@@ -127,7 +127,7 @@
     }
     var rendu = T[style][nom]
     try {
-      if (typeof Highcharts === 'undefined') throw new Error('Highcharts n’est pas chargé')
+      if (typeof Highcharts === 'undefined') throw new Error('{{Highcharts n’est pas chargé}}')
       var p = rendu(i)
       if (p && p.catch) p.catch(function (e) { if (i.vivant()) T.erreur(racine, e) })
     } catch (e) { T.erreur(racine, e) }
@@ -136,7 +136,7 @@
     return new Promise(function (ok, ko) {
       var s = document.createElement('script')
       s.src = src; s.async = false; s.onload = ok
-      s.onerror = function () { s.remove(); ko(new Error('script introuvable')) }
+      s.onerror = function () { s.remove(); ko(new Error('{{script introuvable}}')) }
       document.head.append(s)
     })
   }

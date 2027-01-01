@@ -214,7 +214,7 @@ class consoWidget extends eqLogic {
 		$type = (int) $this->getConfiguration('type_consoWidget');
 		$conso = $this->getConso();
 		if ($conso === null || $type < 1 || $type > 16) {
-			return '<div style="padding:15px;">Choisissez un équipement Suivi Conso et un type de tuile dans la configuration du widget.</div>';
+			return '<div style="padding:15px;">'.__('Choisissez un équipement Suivi Conso et un type de tuile dans la configuration du widget.', __FILE__).'</div>';
 		}
 		$rendus = array(1 => 'tableau', 2 => 'previsions', 3 => 'gauge', 4 => 'variation', 5 => 'jour', 6 => 'stats', 14 => 'dju');
 		$rendu = isset($rendus[$type]) ? $rendus[$type] : 'histogramme';
