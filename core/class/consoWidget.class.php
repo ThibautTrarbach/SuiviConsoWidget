@@ -107,7 +107,8 @@ class consoWidget extends eqLogic {
 	}
 
 
-	public function getCode(){
+	/* Ancien affichage (page Jeedom complète dans un iframe/embed), conservé en secours au choix */
+	public function getCodeIframe(){
 		$debugConf = '';
 		$ip = $_SERVER['HTTP_HOST'];
 		$code = '';
@@ -159,7 +160,6 @@ class consoWidget extends eqLogic {
 	public function toHtml($_version = 'dashboard') {
 		$replace = $this->preToHtml($_version, array(), true);
 
-		//log::add('consoWidget', 'debug','ici'.print_r($replace,1));
 		if (!is_array($replace)) {
 			return $replace;
 		}
@@ -169,37 +169,107 @@ class consoWidget extends eqLogic {
 		$replace['#width#'] = $this->getDisplay('width', 'auto');
 		$replace['#height#'] = $this->getDisplay('height', 'auto');
 		$replace['#cmd#'] = $this->toHtmlCmd($_version,  false);
-		$replace['#refresh_id#'] = $this->getCmd(null, 'Refresh')->getId();;
+		$replace['#refresh_id#'] = $this->getCmd(null, 'Refresh')->getId();
 		$replace['#timer#'] = ($this->getConfiguration('freq') > 0) ? 'setInterval(refresh'.$replace['#uid#'].','.$this->getConfiguration('freq').'000);' : '';
-			//$templ = getTemplate('core', $version, 'eqLogic');
 		$templ = getTemplate('core', $version, 'main', 'consoWidget');
 		return $this->postToHtml($_version, template_replace($replace, $templ));
 	}
 
-	/* Graphique natif : uniquement sur dashboard, pour "7 derniers jours" et un équipement électrique */
-	public function isGraphNatif($_version = 'dashboard') {
-		if (config::byKey('graphNatif', 'consoWidget') != 1 || jeedom::versionAlias($_version) != 'dashboard' || $this->getConfiguration('type_consoWidget') != 7) {
-			return false;
+	/* Affichage demandé : 'classique', 'moderne' ou 'iframe'. Le réglage de l'équipement prime sur celui du plugin */
+	public function getAffichage() {
+		$choix = $this->getConfiguration('affichage', '');
+		if ($choix == '') {
+			$choix = config::byKey('affichage', 'consoWidget', 'classique');
 		}
+		/* Sans réglage : tuiles d'origine, sans iframe */
+		return in_array($choix, array('moderne', 'iframe')) ? $choix : 'classique';
+	}
+
+	private function getConso() {
 		$conso = eqLogic::byId($this->getConfiguration('idequip'));
-		if (!is_object($conso) || $conso->getEqType_name() != 'conso' || !is_callable(array('conso', 'getType'))) {
-			return false;
-		}
-		return conso::getType($conso->getId()) == 'electricity';
+		return (is_object($conso) && $conso->getEqType_name() == 'conso') ? $conso : null;
+	}
+
+	/* Le design moderne est prévu pour l'électricité ; eau, gaz et fioul gardent les tuiles d'origine */
+	private function isModerne($_version) {
+		$conso = $this->getConso();
+		return $this->getAffichage() == 'moderne' && jeedom::versionAlias($_version) == 'dashboard'
+			&& $conso !== null && conso::getType($conso->getId()) == 'electricity';
+	}
+
+	/* En design moderne, les histogrammes partagent la tuile de graphNatif.js ; le type fixe la période et la vue de départ */
+	public function isGraphNatif($_version = 'dashboard') {
+		$type = $this->getConfiguration('type_consoWidget');
+		return in_array($type, array(7, 8, 9, 10, 11, 12, 13, 15, 16)) && $this->isModerne($_version);
 	}
 
 	/* getResource.php, comme include_file : l'accès direct aux fichiers peut être refusé par le serveur web */
-	private function urlGraphNatif($_type) {
-		$file = 'desktop/'.$_type.'/graphNatif.'.$_type;
-		return 'core/php/getResource.php?file=plugins/consoWidget/'.$file.'&md5='.md5_file(dirname(__FILE__).'/../../'.$file).'&lang='.translate::getLanguage();
+	private function urlFichier($_type, $_nom, $_plugin = 'consoWidget') {
+		$file = 'plugins/'.$_plugin.'/desktop/'.$_type.'/'.$_nom.'.'.$_type;
+		return 'core/php/getResource.php?file='.$file.'&md5='.md5_file(dirname(__FILE__).'/../../../../'.$file).'&lang='.translate::getLanguage();
 	}
 
-	/* Le cadre est émis sans src pour ne rien charger. S'il faut y revenir, son adresse est dans data-src.
-	   Pas d'include_file pour le script : sans onerror, un échec bloquerait les scripts des tuiles suivantes */
+	/* Emplacement de la tuile et chargeur de tuiles.js. Aucune donnée n'est calculée ici */
+	private function codeTuile($_moderne) {
+		$type = (int) $this->getConfiguration('type_consoWidget');
+		$conso = $this->getConso();
+		if ($conso === null || $type < 1 || $type > 16) {
+			return '<div style="padding:15px;">'.__('Choisissez un équipement Suivi Conso et un type de tuile dans la configuration du widget.', __FILE__).'</div>';
+		}
+		$rendus = array(1 => 'tableau', 2 => 'previsions', 3 => 'gauge', 4 => 'variation', 5 => 'jour', 6 => 'stats', 14 => 'dju');
+		$rendu = isset($rendus[$type]) ? $rendus[$type] : 'histogramme';
+		$moderne = $_moderne && $rendu != 'histogramme';
+		$recent = version_compare(jeedom::version(), '4.4.0', '>=');
+		$cron = cron::byClassAndFunction('conso', 'StartDeamon');
+		$conf = array(
+			'kind' => conso::getType($conso->getId()),
+			'devise' => config::byKey('Devise', 'conso'),
+			'synchro' => config::byKey('date_update_conso_jour', 'conso', date('d-m-Y H:i:s')),
+			'dispTemp' => config::byKey('dispTemp', 'conso', false),
+			'timezone' => config::byKey('timezone', 'core', '0'),
+			'rafraichir' => is_object($cron) ? $cron->getDeamonSleepTime() : 60,
+			'txtcolor' => $recent ? 'var(--link-color)' : 'var(--link-color) !important',
+			'important' => $recent ? '' : '!important',
+			'css' => $this->urlFichier('css', 'tuiles'),
+			'classique' => $this->urlFichier('js', 'tuiles-classique'),
+			'moderne' => $this->urlFichier('js', 'tuiles-moderne'),
+			'bib' => $this->urlFichier('js', 'bib_graph', 'conso'),
+		);
+		return '<div class="conso-tuile" data-id="'.$conso->getId().'" data-type="'.$type.'" data-rendu="'.$rendu.'"
+				data-style="'.($moderne ? 'moderne' : 'classique').'" data-conf="'.htmlspecialchars(json_encode($conf), ENT_QUOTES).'"></div>
+			<script>
+			(function() {
+				if (window.consoTuiles) { window.consoTuiles.monter(); return; }
+				if (document.getElementById("consoTuiles_js")) return;
+				var js = document.createElement("script");
+				js.id = "consoTuiles_js";
+				js.src = "'.$this->urlFichier('js', 'tuiles').'";
+				js.onerror = function() { js.remove(); };
+				document.head.append(js);
+			})();
+			</script>';
+	}
+
+	/* Contenu de la tuile, utilisé à l'affichage et par la commande Rafraichir */
+	public function getCode($_version = 'dashboard') {
+		if ($this->getAffichage() == 'iframe') {
+			return $this->getCodeIframe();
+		}
+		return $this->codeTuile($this->isModerne($_version));
+	}
+
+	/* Graphique moderne ; la tuile d'origine, cachée, prend le relais s'il ne peut pas s'afficher */
 	private function toHtmlNatif($_top) {
-		return ' <div class="conso-natif" data-id="'.$this->getConfiguration('idequip').'">
-			<div class="code" style="position:absolute; top:'.$_top.'px;left:0px;right:0px;bottom:0px; width:100%; height:100%; background-color: white; color: black;">
-			'.str_replace(' src="', ' data-src="', $this->getCode()).'
+		$type = (int) $this->getConfiguration('type_consoWidget');
+		$periodes = array(7 => 'jours', 8 => 'semaines', 9 => 'mois', 10 => 'jours', 11 => 'semaines', 12 => 'mois', 13 => 'mois', 15 => 'annees', 16 => 'annees');
+		$vues = array(10 => 'ht', 11 => 'ht', 12 => 'ht', 13 => 'euro', 16 => 'ht');
+		/* Même règle que le plugin conso : un enfant dont "Application abonnement" est décoché n'a pas d'abonnement */
+		$conso = $this->getConso();
+		$avecAbo = !($conso !== null && $conso->getConfiguration('parent_id') && $conso->getConfiguration('abonnement') == "0");
+		return ' <div class="conso-natif" data-abo="'.($avecAbo ? 1 : 0).'" data-id="'.$this->getConfiguration('idequip').'" data-type="'.$type.'"
+				data-periode="'.$periodes[$type].'" data-mode="'.(isset($vues[$type]) ? $vues[$type] : 'kwh').'">
+			<div class="code" style="position:absolute; top:'.$_top.'px;left:0px;right:0px;bottom:0px;">
+			'.$this->codeTuile(false).'
 			</div>
 			<script>
 			(function() {
@@ -207,19 +277,15 @@ class consoWidget extends eqLogic {
 				if (document.getElementById("consoGraphNatif_js")) return;
 				var css = document.createElement("link"), js = document.createElement("script");
 				css.rel = "stylesheet";
-				css.href = "'.$this->urlGraphNatif('css').'";
+				css.href = "'.$this->urlFichier('css', 'graphNatif').'";
 				js.id = "consoGraphNatif_js";
-				js.src = "'.$this->urlGraphNatif('js').'";
+				js.src = "'.$this->urlFichier('js', 'graphNatif').'";
 				js.onload = js.onerror = function() {
 					if (window.consoGraphNatif) return;
 					js.remove();
 					css.remove();
-					document.querySelectorAll(".conso-natif [data-src]").forEach(function(cadre) {
-						var tuile = cadre.closest(".eqLogic-widget");
-						if (tuile) tuile.dataset.conso = "1";
-						cadre.setAttribute("src", cadre.getAttribute("data-src"));
-						cadre.removeAttribute("data-src");
-					});
+					document.querySelectorAll(".conso-natif").forEach(function(natif) { natif.dataset.repli = "1"; });
+					if (window.consoTuiles) window.consoTuiles.monter();
 				};
 				document.head.append(css, js);
 			})();
@@ -232,8 +298,10 @@ class consoWidget extends eqLogic {
 		if ($this->isGraphNatif($_version)) {
 			return $this->toHtmlNatif($top);
 		}
-		return ' <div class="code" style="position:absolute; top:'.$top.'px;left:0px;right:0px;bottom:0px; width:100%; height:100%; background-color: white; color: black;">
-			'.$this->getCode().'
+		/* Le fond blanc n'est gardé que pour l'iframe : les tuiles intégrées suivent le thème Jeedom */
+		$fond = ($this->getAffichage() == 'iframe') ? 'width:100%; height:100%; background-color: white; color: black;' : '';
+		return ' <div class="code" style="position:absolute; top:'.$top.'px;left:0px;right:0px;bottom:0px; '.$fond.'">
+			'.$this->getCode($_version).'
 			</div> ';
 	}
 }

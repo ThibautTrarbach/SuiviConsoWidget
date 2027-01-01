@@ -1,17 +1,17 @@
-/* Tuile "7 derniers jours" en graphique natif (option graphNatif) */
+/* Tuile graphique du design moderne */
 .conso .info-mini { display: flex; align-items: center; gap: 7px; text-align: left; }
 .conso .info-mini > i { width: 16px; text-align: center; font-size: 14px; color: rgb(74,144,217); }
 .conso .info-mini .info-nom { font-size: 10px; line-height: 13px; opacity: .7; white-space: nowrap; }
 .conso .info-mini .info-valeur { font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .conso-ok > .statusCmd { display: none !important; }
 .conso { position: relative; padding: 8px 12px 0; }
-.conso .conso-barre { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.conso .conso-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .conso .conso-choix { display: flex; border: 1px solid rgb(74,144,217); border-radius: 14px; overflow: hidden; }
-.conso .conso-bouton { padding: 0 12px; line-height: 26px; font-size: 12px; font-weight: 600; color: rgb(74,144,217) !important; white-space: nowrap; text-decoration: none; }
+.conso .conso-bouton { padding: 0 9px; line-height: 26px; font-size: 12px; font-weight: 600; color: rgb(74,144,217) !important; white-space: nowrap; text-decoration: none; }
 .conso .conso-bouton.actif { background: rgb(74,144,217); color: rgb(255,255,255) !important; }
-.conso .conso-kpi { display: flex; flex: 1; justify-content: space-evenly; min-height: 30px; }
+.conso .conso-kpi { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 4px 12px; min-height: 30px; margin-top: 6px; }
 .conso .conso-graphe { width: 100%; }
-.conso .conso-temp { border-color: rgb(76,175,110); margin-right: -6px; }
+.conso .conso-temp { border-color: rgb(76,175,110); margin-left: auto; }
 .conso .conso-temp .conso-bouton { color: rgb(76,175,110) !important; }
 .conso .conso-temp .conso-bouton.actif { background: rgb(76,175,110); color: rgb(255,255,255) !important; }
 .conso .highcharts-grid.conso-axe-temp { display: none; }
