@@ -1,10 +1,10 @@
 {
 	"id" : "consoWidget",
 	"name" : "Suivi Conso Widget",
-	"version": "0.9",
+	"version": "0.12",
 	"licence" : "AGPL",
-	"author" : "Thibaut Trarbach",
-	"require" : "3.2",
+	"author" : "Superbricolo",
+	"require" : "4.3",
 	"category" : "energy",
 	"hasDependency" : 0,
 	"hasOwnDeamon" : 0,

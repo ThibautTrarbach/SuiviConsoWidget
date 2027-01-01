@@ -43,16 +43,20 @@
 </br>
 </br>
 <div class="form-group">
-    <label class="col-lg-4 control-label" >{{Utilisation iframe : }}</label>
+    <label class="col-lg-4 control-label" >{{Affichage des tuiles : }}</label>
     <div class="col-lg-3">
-        <input type="checkbox" class="configKey" data-l1key="UseIframe">
+    <select class="configKey form-control" data-l1key="affichage">
+        <option value="classique">{{Tuiles d'origine, sans iframe (par défaut)}}</option>
+        <option value="moderne">{{Design moderne}}</option>
+        <option value="iframe">{{Ancien mode iframe (secours)}}</option>
+    </select>
     </div>
 </div>
 </br>
 </br>
 <div class="form-group">
-    <label class="col-lg-4 control-label" >{{Graphique natif (7 derniers jours) : }}</label>
+    <label class="col-lg-4 control-label" >{{En mode iframe, utiliser iframe plutôt que embed : }}</label>
     <div class="col-lg-3">
-        <input type="checkbox" class="configKey" data-l1key="graphNatif">
+        <input type="checkbox" class="configKey" data-l1key="UseIframe">
     </div>
 </div>

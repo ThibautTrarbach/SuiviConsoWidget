@@ -119,6 +119,19 @@ $eqLogics = eqLogic::byType('consoWidget');
                <br/>
                <br/>
                <div class="form-group">
+                    <label class="col-sm-3 control-label">{{Affichage}}</label>
+                    <div class="col-sm-3">
+                        <select class="eqLogicAttr configuration form-control" data-l1key="configuration" data-l2key="affichage">
+                            <option value="">{{Comme la configuration du plugin}}</option>
+                            <option value="classique">{{Tuile d'origine}}</option>
+                            <option value="moderne">{{Design moderne}}</option>
+                            <option value="iframe">{{Ancien mode iframe}}</option>
+                        </select>
+                    </div>
+               </div>
+               <br/>
+               <br/>
+               <div class="form-group">
                     <label class="col-sm-3 control-label">{{Type de widget}}</label>
                     <div class="col-sm-3">
                         <select id="consoWidget_type"  class="eqLogicAttr configuration form-control" data-l1key="configuration" data-l2key="type_consoWidget">
